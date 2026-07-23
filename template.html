@@ -86,8 +86,6 @@ section.block{margin-top:clamp(64px,12vh,130px)}
 .card .sub{font-size:.88rem;opacity:.85;margin-top:8px;line-height:1.4}
 /* Chart */
 .chartCard{padding:clamp(16px,3vw,30px)}
-#chart{overflow-x:auto;-webkit-overflow-scrolling:touch}
-#chart svg{min-width:640px}
 .legend{display:flex;flex-wrap:wrap;gap:18px;font-size:.85rem;margin-top:14px;opacity:.95}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .lg{width:22px;height:0;border-top:3px solid #fff;border-radius:2px}
@@ -331,16 +329,26 @@ function zaehlHoch(el, ziel, formatter, dauer = 1300) {
 }
 
 /* ---------- Chart (SVG, ohne Bibliothek) ---------- */
+let chartMerk = null;
+window.addEventListener("resize", () => {
+  if (!chartMerk) return;
+  clearTimeout(chartMerk.t);
+  chartMerk.t = setTimeout(() => malChart(chartMerk.cfg, chartMerk.pts), 150);
+});
 function malChart(cfg, pts) {
-  const W = 1000, H = 460, L = 74, R = 18, T = 26, B = 46;
+  chartMerk = Object.assign(chartMerk || {}, { cfg, pts });
+  // Schmale Screens: höheres Format, größere Schrift, weniger Ticks – kein Scrollen
+  const schmal = ($("chart").clientWidth || 600) < 520;
+  const W = 1000, H = schmal ? 880 : 460, L = schmal ? 130 : 74, R = schmal ? 26 : 18, T = schmal ? 44 : 26, B = schmal ? 80 : 46;
+  const FS = schmal ? 30 : 15;
   const geburt = parseISO(cfg.geburtstag);
   const heute = new Date();
   const n = pts.length;
-  // Y-Maximum auf eine „schöne" Stufe runden (1/2/2,5/5 × 10^k je Viertel)
-  const roh = (Math.max(...pts.map(p => p.v)) * 1.08 || 100) / 4;
-  const mag = Math.pow(10, Math.floor(Math.log10(roh)));
-  const stufe = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= roh);
-  const maxV = stufe * 4;
+  // Y-Achse endet knapp über dem Kurvenmaximum, Gitterlinien auf „schönen" Stufen
+  const dataMax = Math.max(...pts.map(p => p.v), ...(cfg.standEintraege || []).map(s => s.wert));
+  const maxV = dataMax * 1.06 || 100;
+  const mag = Math.pow(10, Math.floor(Math.log10(maxV / 4)));
+  const stufe = [1, 1.5, 2, 2.5, 3, 4, 5, 10].map(f => f * mag).find(s => s >= maxV / 4);
   const X = idx => L + (idx / (n - 1)) * (W - L - R);
   const Y = v => T + (1 - v / maxV) * (H - T - B);
   const xVonDatum = d => {
@@ -353,45 +361,44 @@ function malChart(cfg, pts) {
         <stop offset="0" stop-color="#ffffff" stop-opacity=".38"/>
         <stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>`;
   // €-Gitterlinien
-  const stufen = 4;
-  for (let k = 1; k <= stufen; k++) {
-    const val = (maxV / stufen) * k;
+  for (let val = stufe; val < maxV; val += stufe) {
     const y = Y(val);
     s += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>`;
-    s += `<text x="${L - 10}" y="${y + 4}" text-anchor="end" font-size="15" fill="rgba(255,255,255,.85)">${Math.round(val).toLocaleString("de-DE")} €</text>`;
+    s += `<text x="${L - 12}" y="${y + FS * 0.35}" text-anchor="end" font-size="${FS}" fill="rgba(255,255,255,.85)">${Math.round(val).toLocaleString("de-DE")} €</text>`;
   }
   // Alters-Ticks
-  for (const a of [1, 5, 10, 15, 18, 21, 25]) {
+  for (const a of (schmal ? [5, 10, 18, 25] : [1, 5, 10, 15, 18, 21, 25])) {
     const d = addYears(geburt, a);
-    if (d < pts[0].date || d > pts[n - 1].date) continue;
+    const dMonat = new Date(d.getFullYear(), d.getMonth(), 1);
+    if (dMonat < pts[0].date || dMonat > pts[n - 1].date) continue;
     const x = xVonDatum(d);
-    s += `<line x1="${x}" y1="${H - B}" x2="${x}" y2="${H - B + 7}" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>`;
-    s += `<text x="${x}" y="${H - B + 26}" text-anchor="middle" font-size="15" fill="rgba(255,255,255,.9)">${a}</text>`;
+    s += `<line x1="${x}" y1="${H - B}" x2="${x}" y2="${H - B + (schmal ? 12 : 7)}" stroke="rgba(255,255,255,.7)" stroke-width="${schmal ? 3 : 1.5}"/>`;
+    s += `<text x="${x}" y="${H - B + (schmal ? 48 : 26)}" text-anchor="middle" font-size="${FS}" fill="rgba(255,255,255,.9)">${a}</text>`;
   }
-  s += `<text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="13" fill="rgba(255,255,255,.7)">Alter in Jahren</text>`;
+  s += `<text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="${FS * 0.85}" fill="rgba(255,255,255,.7)">Alter in Jahren</text>`;
   // Flächen + Linien
   const linie = key => pts.map((p, idx) => `${idx ? "L" : "M"}${X(idx).toFixed(1)},${Y(p[key]).toFixed(1)}`).join("");
   s += `<path d="${linie("v")}L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#gA)"/>`;
-  s += `<path d="${linie("paid")}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-dasharray="7 7"/>`;
-  s += `<path d="${linie("v")}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`;
+  s += `<path d="${linie("paid")}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="${schmal ? 3.5 : 2}" stroke-dasharray="7 7"/>`;
+  s += `<path d="${linie("v")}" fill="none" stroke="#fff" stroke-width="${schmal ? 6.5 : 3.5}" stroke-linecap="round"/>`;
   // Heute-Markierung
   if (heute >= pts[0].date && heute <= pts[n - 1].date) {
     const x = xVonDatum(heute);
-    s += `<line x1="${x}" y1="${T}" x2="${x}" y2="${H - B}" stroke="rgba(255,255,255,.65)" stroke-width="1.5" stroke-dasharray="3 5"/>`;
-    s += `<text x="${x + 7}" y="${T + 14}" font-size="15" font-weight="700" fill="#fff">heute</text>`;
+    s += `<line x1="${x}" y1="${T}" x2="${x}" y2="${H - B}" stroke="rgba(255,255,255,.65)" stroke-width="${schmal ? 2.5 : 1.5}" stroke-dasharray="3 5"/>`;
+    s += `<text x="${x + 9}" y="${T + FS}" font-size="${FS}" font-weight="700" fill="#fff">heute</text>`;
   }
   // Sonderzahlungen als kleine Fahnen
   for (const so of cfg.sonderzahlungen || []) {
     const d = parseISO(so.datum);
     if (d < pts[0].date || d > pts[n - 1].date) continue;
     const x = xVonDatum(d), y = Y(wertAm(pts, d).v);
-    s += `<circle cx="${x}" cy="${y}" r="5" fill="#fff" opacity=".9"><title>${so.anlass || "Extra"}: +${fmtEUR(so.betrag)}</title></circle>`;
+    s += `<circle cx="${x}" cy="${y}" r="${schmal ? 9 : 5}" fill="#fff" opacity=".9"><title>${so.anlass || "Extra"}: +${fmtEUR(so.betrag)}</title></circle>`;
   }
   // Echte Depotstände
   for (const st of cfg.standEintraege || []) {
     const d = parseISO(st.datum);
     const x = xVonDatum(d), y = Y(st.wert);
-    s += `<circle cx="${x}" cy="${y}" r="7" fill="#d9ff56" stroke="#fff" stroke-width="2.5"><title>${fmtDatum(d)}: ${fmtEUR(st.wert)}</title></circle>`;
+    s += `<circle cx="${x}" cy="${y}" r="${schmal ? 12 : 7}" fill="#d9ff56" stroke="#fff" stroke-width="${schmal ? 4 : 2.5}"><title>${fmtDatum(d)}: ${fmtEUR(st.wert)}</title></circle>`;
   }
   s += `</svg>`;
   $("chart").innerHTML = s;
