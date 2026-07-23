@@ -117,6 +117,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 .dream.geschafft .bar i{background:var(--lime)}
 .dream.geschafft{border-color:var(--lime)}
 .dream.geschafft .pct{color:var(--lime);font-weight:700}
+.hint{font-size:.85rem;opacity:.85;margin-top:16px;line-height:1.5}
 /* Chronik */
 .chron{position:relative;padding-left:26px}
 .chron:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:rgba(255,255,255,.4);border-radius:1px}
@@ -211,6 +212,7 @@ footer .love{margin-top:18px;font-size:.95rem;font-weight:500;opacity:1}
   <section class="block" id="s4">
     <div class="secHead"><span class="num">04</span><h2>Große Träume</h2></div>
     <div class="dreams" id="dreams"></div>
+    <p class="hint" id="dreamsHint"></p>
   </section>
 
   <section class="block" id="s5">
@@ -458,21 +460,28 @@ function render({ daten: cfg, foto }) {
       (+slRend.value).toLocaleString("de-DE") + " % Wachstum</b> pro Jahr hättest du mit <b>" + zielAlter + "</b> ungefähr";
     $("playWert").textContent = fmtEUR(ziel.v);
     $("playDavon").textContent = "davon " + fmtEUR(ziel.paid) + " eingezahlt – der Rest wäre Zeit, die für dich gearbeitet hat.";
-    /* 04 Träume reagieren mit */
+    /* 04 Träume reagieren mit – Kosten mit Inflation auf den Zeitpunkt hochgerechnet */
+    const infl = cfg.inflationAnnahme || 0;
     let html = "";
     for (const ms of cfg.meilensteine || []) {
-      const dort = wertAm(sim, addYears(geburt, ms.alter));
-      const pct = Math.min(100, (dort.v / ms.kosten) * 100);
+      const wann = addYears(geburt, ms.alter);
+      const jahre = Math.max(0, (wann - heute) / (365.25 * 864e5));
+      const roh = ms.kosten * Math.pow(1 + infl, jahre);
+      const dann = Math.round(roh / (roh >= 1000 ? 100 : 50)) * (roh >= 1000 ? 100 : 50);
+      const dort = wertAm(sim, wann);
+      const pct = Math.min(100, (dort.v / dann) * 100);
       const fertig = pct >= 100;
       html += `<div class="card dream${fertig ? " geschafft" : ""}">
         <span class="emoji">${ms.emoji}</span>
         <h3>${ms.titel}</h3>
-        <div class="alterHint">mit ${ms.alter} · braucht rund ${fmtEUR(ms.kosten)}</div>
+        <div class="alterHint">mit ${ms.alter} · heute ${fmtEUR(ms.kosten)}, dann eher ${fmtEUR(dann)}</div>
         <div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div>
         <div class="pct">${fertig ? "Geschafft! ✔" : pct.toFixed(0) + " % zusammen"}</div>
       </div>`;
     }
     $("dreams").innerHTML = html;
+    $("dreamsHint").textContent = "„Dann“-Preise: heutige Kosten, mit " +
+      (infl * 100).toLocaleString("de-DE") + " % Inflation pro Jahr hochgerechnet – auch das eine Annahme.";
   };
   [slRend, slAlter].forEach(sl => sl.addEventListener("input", spielen));
   spielen();
