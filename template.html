@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Psst.</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+<style>
+__FONTS_CSS__
+:root{
+  --orange:#ff8a00;
+  --pink:#ff3ea5;
+  --violet:#7a2bff;
+  --lime:#d9ff56;
+  --ink:#fffdf9;
+  --glass:rgba(255,255,255,.12);
+  --glass-border:rgba(255,255,255,.28);
+  --radius:28px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Space Grotesk',system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  position:relative;
+  background:
+    radial-gradient(120vmax 80vmax at 12% -8%,rgba(255,196,0,.9) 0%,rgba(255,196,0,0) 55%),
+    radial-gradient(90vmax 70vmax at 105% 22vmax,rgba(255,47,178,.75) 0%,rgba(255,47,178,0) 55%),
+    linear-gradient(175deg,#ff8a00 0%,#ff5d9e 34%,#b03dfc 72%,#7a2bff 100%);
+  background-color:#7a2bff;
+}
+#lock,main{position:relative;z-index:1}
+.grain{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* ---------- Sperr-Bildschirm ---------- */
+#lock{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:22px}
+#lock h1{font-size:clamp(4rem,16vw,9rem);font-weight:700;letter-spacing:-.03em;line-height:.95}
+#lock p{font-size:clamp(1rem,2.4vw,1.25rem);max-width:34ch;opacity:.92}
+.pwRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#pw{font:inherit;font-size:1.05rem;padding:16px 22px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass);color:var(--ink);outline:none;width:min(300px,72vw);text-align:center;backdrop-filter:blur(12px)}
+#pw::placeholder{color:rgba(255,255,255,.65)}
+#pwBtn{font:inherit;font-size:1.05rem;font-weight:700;padding:16px 28px;border-radius:999px;border:none;background:var(--ink);color:#8f2bff;cursor:pointer;transition:transform .15s}
+#pwBtn:hover{transform:scale(1.05)}
+.remember{display:flex;align-items:center;gap:8px;font-size:.9rem;opacity:.85;cursor:pointer}
+.remember input{accent-color:var(--lime);width:17px;height:17px}
+#pwErr{font-size:.95rem;color:#fff;background:rgba(0,0,0,.25);padding:8px 18px;border-radius:999px;visibility:hidden}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+/* ---------- Layout ---------- */
+main{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 60px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;gap:12px;flex-wrap:wrap}
+.chip{border:1px solid var(--glass-border);background:var(--glass);backdrop-filter:blur(12px);border-radius:999px;padding:9px 18px;font-size:.85rem;font-weight:500;white-space:nowrap}
+@media(max-width:640px){.chip{font-size:.72rem;padding:7px 12px}}
+.chip b{font-weight:700}
+/* ---------- Hero ---------- */
+.hero{position:relative;padding:clamp(20px,5vh,64px) 0 26px;text-align:center}
+.hero h1{font-weight:700;letter-spacing:-.035em;line-height:.92;font-size:clamp(3.2rem,10.5vw,8rem)}
+.hero h1 .l1{display:block;text-align:left}
+.hero h1 .l2{display:block;text-align:right}
+.fotoWrap{position:relative;width:min(340px,62vw);margin:clamp(-30px,-4vw,-56px) auto;aspect-ratio:3/4;border-radius:47% 53% 44% 56%/58% 44% 56% 42%;overflow:hidden;background:linear-gradient(160deg,var(--orange),var(--pink) 55%,var(--violet));box-shadow:0 30px 80px rgba(90,20,160,.35)}
+.fotoWrap img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.06) brightness(1.04);mix-blend-mode:luminosity}
+.fotoWrap.leer{display:none}
+.hero .lead{margin:clamp(28px,6vw,56px) auto 0;max-width:46ch;font-size:clamp(1.05rem,2.4vw,1.3rem);line-height:1.55;text-transform:uppercase;letter-spacing:.02em;font-weight:500}
+/* Sektions-Ticker */
+.ticker{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:clamp(36px,7vw,72px) 0 0;border-top:1px solid rgba(255,255,255,.4);padding-top:14px}
+.ticker a{color:var(--ink);text-decoration:none;font-size:.8rem;opacity:.9}
+.ticker a span{display:block;font-size:1.3rem;font-weight:700;margin-top:2px}
+.ticker a:hover{opacity:1}
+@media(max-width:640px){.ticker{grid-template-columns:repeat(2,1fr);gap:14px}}
+/* ---------- Sektionen ---------- */
+section.block{margin-top:clamp(64px,12vh,130px)}
+.secHead{display:flex;align-items:baseline;gap:14px;border-top:1px solid rgba(255,255,255,.4);padding-top:14px;margin-bottom:clamp(22px,4vw,38px)}
+.secHead .num{font-size:.95rem;font-weight:500;opacity:.85}
+.secHead h2{font-size:clamp(1.9rem,5vw,3.2rem);font-weight:700;letter-spacing:-.02em}
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);backdrop-filter:blur(14px);padding:24px 24px 22px}
+.card .label{font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;opacity:.85;margin-bottom:10px}
+.card .big{font-size:clamp(1.9rem,4.5vw,2.7rem);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.card .sub{font-size:.88rem;opacity:.85;margin-top:8px;line-height:1.4}
+/* Chart */
+.chartCard{padding:clamp(16px,3vw,30px)}
+#chart{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#chart svg{min-width:640px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:.85rem;margin-top:14px;opacity:.95}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.lg{width:22px;height:0;border-top:3px solid #fff;border-radius:2px}
+.lg.dash{border-top-style:dashed;border-top-color:rgba(255,255,255,.7)}
+.lg.dot{width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:var(--lime)}
+/* Slider */
+.playCard{padding:clamp(22px,4vw,36px)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(20px,4vw,36px);margin-bottom:30px}
+.sl label{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:12px}
+.sl label output{font-weight:700;font-size:1rem}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:rgba(255,255,255,.35);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);border:none}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);border:none}
+.playResult{text-align:center;padding-top:8px}
+.playResult .satz{font-size:clamp(1rem,2.4vw,1.2rem);line-height:1.6;max-width:52ch;margin:0 auto}
+.playResult .riesig{font-size:clamp(3rem,9vw,5.5rem);font-weight:700;letter-spacing:-.03em;margin:10px 0 4px}
+.playResult .davon{font-size:.95rem;opacity:.88}
+/* Meilensteine */
+.dreams{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.dream{position:relative;overflow:hidden}
+.dream .emoji{font-size:2.3rem;line-height:1;margin-bottom:12px;display:block}
+.dream h3{font-size:1.25rem;font-weight:700;margin-bottom:2px}
+.dream .alterHint{font-size:.82rem;opacity:.85;margin-bottom:14px}
+.bar{height:9px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:#fff;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.dream .pct{font-size:.85rem;margin-top:9px;opacity:.92}
+.dream.geschafft .bar i{background:var(--lime)}
+.dream.geschafft{border-color:var(--lime)}
+.dream.geschafft .pct{color:var(--lime);font-weight:700}
+/* Chronik */
+.chron{position:relative;padding-left:26px}
+.chron:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:rgba(255,255,255,.4);border-radius:1px}
+.ev{position:relative;margin-bottom:22px}
+.ev:before{content:"";position:absolute;left:-24px;top:6px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+.ev.geld:before{background:var(--lime)}
+.ev .wann{font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;opacity:.85}
+.ev .was{font-size:1.05rem;font-weight:500;margin-top:3px;line-height:1.45}
+.ev .was b{font-weight:700}
+/* Footer */
+footer{margin-top:clamp(70px,12vh,130px);border-top:1px solid rgba(255,255,255,.4);padding-top:22px;font-size:.86rem;line-height:1.6;opacity:.92}
+footer .etf{font-weight:700;font-size:1rem}
+footer p{margin-bottom:10px;max-width:70ch}
+footer .love{margin-top:18px;font-size:.95rem;font-weight:500;opacity:1}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<section id="lock">
+  <h1>Psst.</h1>
+  <p>Diese Seite gehört einem kleinen Schatz. Wenn du das Passwort hast, gehörst du zur Familie.</p>
+  <div class="pwRow">
+    <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password" enterkeyhint="go">
+    <button id="pwBtn">Aufschließen</button>
+  </div>
+  <label class="remember"><input id="pwSave" type="checkbox" checked> Auf diesem Gerät merken</label>
+  <div id="pwErr">Hmm, das war’s nicht. Probier’s nochmal.</div>
+</section>
+
+<main id="app" hidden>
+  <div class="top">
+    <span class="chip" id="chipName">🌱</span>
+    <span class="chip" id="chipAnlass"></span>
+  </div>
+
+  <section class="hero">
+    <h1><span class="l1" id="h1a"></span><span class="l2" id="h1b"></span></h1>
+    <div class="fotoWrap leer" id="fotoWrap"><img id="foto" alt=""></div>
+    <p class="lead" id="lead"></p>
+    <nav class="ticker">
+      <a href="#s1">01<span>Heute</span></a>
+      <a href="#s2">02<span>Die Reise</span></a>
+      <a href="#s3">03<span>Was wäre wenn</span></a>
+      <a href="#s4">04<span>Große Träume</span></a>
+      <a href="#s5">05<span>Chronik</span></a>
+    </nav>
+  </section>
+
+  <section class="block" id="s1">
+    <div class="secHead"><span class="num">01</span><h2>Heute</h2></div>
+    <div class="stats">
+      <div class="card"><div class="label">So alt bist du</div><div class="big" id="stAlter"></div><div class="sub" id="stAlterSub"></div></div>
+      <div class="card"><div class="label">Bisher eingezahlt</div><div class="big" id="stEingezahlt"></div><div class="sub" id="stEingezahltSub"></div></div>
+      <div class="card"><div class="label">Rechnerischer Stand</div><div class="big" id="stRechnerisch"></div><div class="sub" id="stRechnerischSub"></div></div>
+      <div class="card"><div class="label">Zuletzt gezählt</div><div class="big" id="stEcht"></div><div class="sub" id="stEchtSub"></div></div>
+    </div>
+  </section>
+
+  <section class="block" id="s2">
+    <div class="secHead"><span class="num">02</span><h2>Die Reise bis 25</h2></div>
+    <div class="card chartCard">
+      <div id="chart"></div>
+      <div class="legend">
+        <span><i class="lg"></i> So könnte dein Schatz wachsen</span>
+        <span><i class="lg dash"></i> Davon eingezahlt</span>
+        <span><i class="lg dot"></i> Echter Depotstand</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="s3">
+    <div class="secHead"><span class="num">03</span><h2>Was wäre wenn&nbsp;…</h2></div>
+    <div class="card playCard">
+      <div class="sliders">
+        <div class="sl">
+          <label>Monatsrate <output id="oRate"></output></label>
+          <input type="range" id="slRate" min="5" max="100" step="5">
+        </div>
+        <div class="sl">
+          <label>Wachstum pro Jahr (Annahme) <output id="oRend"></output></label>
+          <input type="range" id="slRend" min="0" max="10" step="0.5">
+        </div>
+        <div class="sl">
+          <label>… wenn du so alt bist <output id="oAlter"></output></label>
+          <input type="range" id="slAlter" min="2" max="25" step="1">
+        </div>
+      </div>
+      <div class="playResult">
+        <p class="satz" id="playSatz"></p>
+        <div class="riesig" id="playWert"></div>
+        <div class="davon" id="playDavon"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="s4">
+    <div class="secHead"><span class="num">04</span><h2>Große Träume</h2></div>
+    <div class="dreams" id="dreams"></div>
+  </section>
+
+  <section class="block" id="s5">
+    <div class="secHead"><span class="num">05</span><h2>Chronik</h2></div>
+    <div class="chron" id="chron"></div>
+  </section>
+
+  <footer>
+    <p class="etf" id="ftEtf"></p>
+    <p id="ftDisclaimer"></p>
+    <p class="love" id="ftLove"></p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const PAYLOAD = "__PAYLOAD__";
+const KEY_STORE = "cs_key_v1";
+
+/* ---------- Krypto ---------- */
+const b64ToBytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+const bytesToB64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
+
+async function deriveKey(pw, salt) {
+  const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" },
+    km, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+async function decryptPayload(key) {
+  const raw = b64ToBytes(PAYLOAD);
+  const iv = raw.slice(16, 28), ct = raw.slice(28);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+async function unlockWithPassword(pw, remember) {
+  const salt = b64ToBytes(PAYLOAD).slice(0, 16);
+  const key = await deriveKey(pw, salt);
+  const data = await decryptPayload(key); // wirft bei falschem Passwort
+  if (remember) {
+    try { localStorage.setItem(KEY_STORE, bytesToB64(await crypto.subtle.exportKey("raw", key))); } catch (e) {}
+  }
+  return data;
+}
+async function unlockWithStoredKey() {
+  const stored = localStorage.getItem(KEY_STORE);
+  if (!stored) return null;
+  try {
+    const key = await crypto.subtle.importKey("raw", b64ToBytes(stored), { name: "AES-GCM" }, false, ["decrypt"]);
+    return await decryptPayload(key);
+  } catch (e) { localStorage.removeItem(KEY_STORE); return null; }
+}
+
+/* ---------- Helfer ---------- */
+const $ = id => document.getElementById(id);
+const parseISO = s => { const [a, b, c] = s.split("-").map(Number); return new Date(a, b - 1, c); };
+const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+const addYears = (d, n) => new Date(d.getFullYear() + n, d.getMonth(), d.getDate());
+const sameMonth = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+const fmtEUR = v => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR",
+  maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 }).format(v);
+const fmtDatum = d => d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+
+function alterAn(von, bis) {
+  let y = bis.getFullYear() - von.getFullYear();
+  let m = bis.getMonth() - von.getMonth();
+  let d = bis.getDate() - von.getDate();
+  if (d < 0) { m--; d += new Date(bis.getFullYear(), bis.getMonth(), 0).getDate(); }
+  if (m < 0) { y--; m += 12; }
+  return { y, m, d };
+}
+
+/* Monatsreihe: Vergangenheit = echte Rate + echte Sonderzahlungen, Zukunft = Spielwerte */
+function simulieren(cfg, { zukunftsRate, rendite }) {
+  const geburt = parseISO(cfg.geburtstag);
+  const start = (() => { const s = parseISO(cfg.sparplanStart); return new Date(s.getFullYear(), s.getMonth(), 1); })();
+  const ende = addYears(geburt, 25);
+  const heute = new Date();
+  const i = Math.pow(1 + rendite, 1 / 12) - 1;
+  let v = 0, paid = 0;
+  const pts = [];
+  for (let d = new Date(start); d <= ende; d = addMonths(d, 1)) {
+    let c = d <= heute ? cfg.monatsrate : zukunftsRate;
+    for (const s of cfg.sonderzahlungen || []) if (sameMonth(parseISO(s.datum), d)) c += s.betrag;
+    paid += c;
+    v = (v + c) * (1 + i);
+    pts.push({ date: new Date(d), v, paid });
+  }
+  return pts;
+}
+function wertAm(pts, datum) {
+  let last = pts[0];
+  for (const p of pts) { if (p.date <= datum) last = p; else break; }
+  return last;
+}
+
+function zaehlHoch(el, ziel, formatter, dauer = 1300) {
+  const t0 = performance.now();
+  const tick = t => {
+    const p = Math.min(1, (t - t0) / dauer);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = formatter(ziel * e);
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Chart (SVG, ohne Bibliothek) ---------- */
+function malChart(cfg, pts) {
+  const W = 1000, H = 460, L = 74, R = 18, T = 26, B = 46;
+  const geburt = parseISO(cfg.geburtstag);
+  const heute = new Date();
+  const n = pts.length;
+  // Y-Maximum auf eine „schöne" Stufe runden (1/2/2,5/5 × 10^k je Viertel)
+  const roh = (Math.max(...pts.map(p => p.v)) * 1.08 || 100) / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(roh)));
+  const stufe = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= roh);
+  const maxV = stufe * 4;
+  const X = idx => L + (idx / (n - 1)) * (W - L - R);
+  const Y = v => T + (1 - v / maxV) * (H - T - B);
+  const xVonDatum = d => {
+    const a = pts[0].date;
+    const monate = (d.getFullYear() - a.getFullYear()) * 12 + (d.getMonth() - a.getMonth()) + (d.getDate() - 1) / 31;
+    return L + Math.max(0, Math.min(1, monate / (n - 1))) * (W - L - R);
+  };
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Wachstumskurve des Sparplans">`;
+  s += `<defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".38"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>`;
+  // €-Gitterlinien
+  const stufen = 4;
+  for (let k = 1; k <= stufen; k++) {
+    const val = (maxV / stufen) * k;
+    const y = Y(val);
+    s += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>`;
+    s += `<text x="${L - 10}" y="${y + 4}" text-anchor="end" font-size="15" fill="rgba(255,255,255,.85)">${Math.round(val).toLocaleString("de-DE")} €</text>`;
+  }
+  // Alters-Ticks
+  for (const a of [1, 5, 10, 15, 18, 21, 25]) {
+    const d = addYears(geburt, a);
+    if (d < pts[0].date || d > pts[n - 1].date) continue;
+    const x = xVonDatum(d);
+    s += `<line x1="${x}" y1="${H - B}" x2="${x}" y2="${H - B + 7}" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>`;
+    s += `<text x="${x}" y="${H - B + 26}" text-anchor="middle" font-size="15" fill="rgba(255,255,255,.9)">${a}</text>`;
+  }
+  s += `<text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="13" fill="rgba(255,255,255,.7)">Alter in Jahren</text>`;
+  // Flächen + Linien
+  const linie = key => pts.map((p, idx) => `${idx ? "L" : "M"}${X(idx).toFixed(1)},${Y(p[key]).toFixed(1)}`).join("");
+  s += `<path d="${linie("v")}L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#gA)"/>`;
+  s += `<path d="${linie("paid")}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-dasharray="7 7"/>`;
+  s += `<path d="${linie("v")}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`;
+  // Heute-Markierung
+  if (heute >= pts[0].date && heute <= pts[n - 1].date) {
+    const x = xVonDatum(heute);
+    s += `<line x1="${x}" y1="${T}" x2="${x}" y2="${H - B}" stroke="rgba(255,255,255,.65)" stroke-width="1.5" stroke-dasharray="3 5"/>`;
+    s += `<text x="${x + 7}" y="${T + 14}" font-size="15" font-weight="700" fill="#fff">heute</text>`;
+  }
+  // Sonderzahlungen als kleine Fahnen
+  for (const so of cfg.sonderzahlungen || []) {
+    const d = parseISO(so.datum);
+    if (d < pts[0].date || d > pts[n - 1].date) continue;
+    const x = xVonDatum(d), y = Y(wertAm(pts, d).v);
+    s += `<circle cx="${x}" cy="${y}" r="5" fill="#fff" opacity=".9"><title>${so.anlass || "Extra"}: +${fmtEUR(so.betrag)}</title></circle>`;
+  }
+  // Echte Depotstände
+  for (const st of cfg.standEintraege || []) {
+    const d = parseISO(st.datum);
+    const x = xVonDatum(d), y = Y(st.wert);
+    s += `<circle cx="${x}" cy="${y}" r="7" fill="#d9ff56" stroke="#fff" stroke-width="2.5"><title>${fmtDatum(d)}: ${fmtEUR(st.wert)}</title></circle>`;
+  }
+  s += `</svg>`;
+  $("chart").innerHTML = s;
+}
+
+/* ---------- Rendern ---------- */
+function render({ daten: cfg, foto }) {
+  const heute = new Date();
+  const geburt = parseISO(cfg.geburtstag);
+  const taufe = parseISO(cfg.taufe);
+  const name = cfg.name;
+
+  document.title = name + "s kleiner Schatz";
+  $("chipName").textContent = "🌱 " + name + "s kleiner Schatz";
+  $("chipAnlass").innerHTML = "Zur Taufe am <b>" + fmtDatum(taufe) + "</b>";
+  $("h1a").textContent = "Ein Schatz,";
+  $("h1b").textContent = "der mitwächst.";
+  $("lead").textContent = "Liebe " + name + " – zur Taufe bekommst du kein Spielzeug, das kaputtgeht, sondern etwas, das " +
+    "18 Jahre und länger Zeit hat, groß zu werden. Monat für Monat. Ganz leise. Genau wie du.";
+
+  if (foto) { $("foto").src = foto; $("foto").alt = name; $("fotoWrap").classList.remove("leer"); }
+
+  /* 01 Heute */
+  const alter = alterAn(geburt, heute);
+  const tage = Math.floor((heute - geburt) / 864e5);
+  $("stAlter").textContent = (alter.y > 0 ? alter.y + (alter.y === 1 ? " Jahr, " : " Jahre, ") : "") + alter.m + " Mon., " + alter.d + " Tage";
+  $("stAlterSub").textContent = "Das sind schon " + tage.toLocaleString("de-DE") + " Tage auf der Welt.";
+
+  const basis = simulieren(cfg, { zukunftsRate: cfg.monatsrate, rendite: cfg.renditeAnnahme });
+  const jetzt = wertAm(basis, heute);
+  zaehlHoch($("stEingezahlt"), jetzt.paid, fmtEUR);
+  $("stEingezahltSub").textContent = fmtEUR(cfg.monatsrate) + " im Monat, seit " +
+    parseISO(cfg.sparplanStart).toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + ".";
+  zaehlHoch($("stRechnerisch"), jetzt.v, fmtEUR);
+  $("stRechnerischSub").textContent = "Bei " + (cfg.renditeAnnahme * 100).toLocaleString("de-DE") + " % Wachstum pro Jahr – eine Annahme, kein Versprechen.";
+
+  const staende = (cfg.standEintraege || []).slice().sort((a, b) => a.datum.localeCompare(b.datum));
+  if (staende.length) {
+    const s = staende[staende.length - 1];
+    zaehlHoch($("stEcht"), s.wert, fmtEUR);
+    $("stEchtSub").textContent = "Echter Depotstand am " + fmtDatum(parseISO(s.datum)) + ".";
+  } else {
+    $("stEcht").textContent = "–";
+    $("stEchtSub").textContent = "Noch kein Depotstand eingetragen – kommt bald.";
+  }
+
+  /* 02 Chart */
+  malChart(cfg, basis);
+
+  /* 03 Spielwiese */
+  const slRate = $("slRate"), slRend = $("slRend"), slAlter = $("slAlter");
+  slRate.value = Math.max(5, cfg.monatsrate);
+  slRend.value = cfg.renditeAnnahme * 100;
+  slAlter.value = 18;
+  const spielen = () => {
+    const rate = +slRate.value, rend = +slRend.value / 100, zielAlter = +slAlter.value;
+    $("oRate").textContent = fmtEUR(rate);
+    $("oRend").textContent = (+slRend.value).toLocaleString("de-DE") + " %";
+    $("oAlter").textContent = zielAlter + " Jahre";
+    const sim = simulieren(cfg, { zukunftsRate: rate, rendite: rend });
+    const ziel = wertAm(sim, addYears(geburt, zielAlter));
+    $("playSatz").innerHTML = "Mit <b>" + fmtEUR(rate) + " im Monat</b> und <b>" +
+      (+slRend.value).toLocaleString("de-DE") + " % Wachstum</b> pro Jahr hättest du mit <b>" + zielAlter + "</b> ungefähr";
+    $("playWert").textContent = fmtEUR(ziel.v);
+    $("playDavon").textContent = "davon " + fmtEUR(ziel.paid) + " eingezahlt – der Rest wäre Zeit, die für dich gearbeitet hat.";
+    /* 04 Träume reagieren mit */
+    let html = "";
+    for (const ms of cfg.meilensteine || []) {
+      const dort = wertAm(sim, addYears(geburt, ms.alter));
+      const pct = Math.min(100, (dort.v / ms.kosten) * 100);
+      const fertig = pct >= 100;
+      html += `<div class="card dream${fertig ? " geschafft" : ""}">
+        <span class="emoji">${ms.emoji}</span>
+        <h3>${ms.titel}</h3>
+        <div class="alterHint">mit ${ms.alter} · braucht rund ${fmtEUR(ms.kosten)}</div>
+        <div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div>
+        <div class="pct">${fertig ? "Geschafft! ✔" : pct.toFixed(0) + " % zusammen"}</div>
+      </div>`;
+    }
+    $("dreams").innerHTML = html;
+  };
+  [slRate, slRend, slAlter].forEach(sl => sl.addEventListener("input", spielen));
+  spielen();
+
+  /* 05 Chronik */
+  const events = [
+    { datum: cfg.geburtstag, klasse: "", text: "<b>" + name + " kommt zur Welt.</b> Der beste Tag dieser ganzen Geschichte." },
+    { datum: cfg.taufe, klasse: "", text: "<b>Taufe.</b> Und der Startschuss für diesen Sparplan: ab jetzt wächst hier jeden Monat etwas." },
+  ];
+  for (const so of cfg.sonderzahlungen || [])
+    events.push({ datum: so.datum, klasse: "geld", text: "<b>+" + fmtEUR(so.betrag) + "</b>" + (so.von ? " von " + so.von : "") + (so.anlass ? " – " + so.anlass : "") });
+  for (const st of staende)
+    events.push({ datum: st.datum, klasse: "geld", text: "Nachgezählt: <b>" + fmtEUR(st.wert) + "</b> im Depot." });
+  events.sort((a, b) => a.datum.localeCompare(b.datum));
+  $("chron").innerHTML = events.map(e =>
+    `<div class="ev ${e.klasse}"><div class="wann">${fmtDatum(parseISO(e.datum))}</div><div class="was">${e.text}</div></div>`).join("");
+
+  /* Footer */
+  $("ftEtf").textContent = "Dein Sparplan läuft auf: " + cfg.etf.name + " (ISIN " + cfg.etf.isin + ")";
+  $("ftDisclaimer").textContent = "Alle Kurven und Zahlen mit Wachstums-Annahme sind Rechenspiele, keine Vorhersage und keine Anlageberatung. " +
+    "Was wirklich zählt, steht im Depot – und wird hier von Hand nachgetragen. Stand der Seite: __BUILDDATE__.";
+  $("ftLove").textContent = "Mit ❤️ gebaut von deinem Taufpaten Thomas.";
+}
+
+/* ---------- Start ---------- */
+async function zeigeApp(data) {
+  document.getElementById("lock").remove();
+  const app = $("app");
+  app.hidden = false;
+  render(data);
+}
+(async () => {
+  const auto = await unlockWithStoredKey();
+  if (auto) { zeigeApp(auto); return; }
+  const btn = $("pwBtn"), pw = $("pw"), err = $("pwErr");
+  const versuch = async () => {
+    if (!pw.value) return;
+    btn.disabled = true; btn.textContent = "…";
+    try {
+      const data = await unlockWithPassword(pw.value, $("pwSave").checked);
+      zeigeApp(data);
+    } catch (e) {
+      err.style.visibility = "visible";
+      pw.classList.add("shake");
+      setTimeout(() => pw.classList.remove("shake"), 450);
+      btn.disabled = false; btn.textContent = "Aufschließen";
+    }
+  };
+  btn.addEventListener("click", versuch);
+  pw.addEventListener("keydown", e => { if (e.key === "Enter") versuch(); });
+})();
+</script>
+</body>
+</html>
