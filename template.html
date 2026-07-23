@@ -403,7 +403,7 @@ function render({ daten: cfg, foto }) {
   $("h1a").textContent = "Ein Schatz,";
   $("h1b").textContent = "der mitwächst.";
   $("lead").textContent = "Liebe " + name + " – zur Taufe bekommst du kein Spielzeug, das kaputtgeht, sondern etwas, das " +
-    "18 Jahre und länger Zeit hat, groß zu werden. Monat für Monat. Ganz leise. Genau wie du.";
+    "18 Jahre und länger Zeit hat, groß zu werden. Monat für Monat.";
 
   if (foto) {
     $("foto").src = foto;
@@ -424,7 +424,7 @@ function render({ daten: cfg, foto }) {
   $("stEingezahltSub").textContent = fmtEUR(cfg.monatsrate) + " im Monat, seit " +
     parseISO(cfg.sparplanStart).toLocaleDateString("de-DE", { month: "long", year: "numeric" }) + ".";
   zaehlHoch($("stRechnerisch"), jetzt.v, fmtEUR);
-  $("stRechnerischSub").textContent = "Bei " + (cfg.renditeAnnahme * 100).toLocaleString("de-DE") + " % Wachstum pro Jahr – eine Annahme, kein Versprechen.";
+  $("stRechnerischSub").textContent = "Bei " + (cfg.renditeAnnahme * 100).toLocaleString("de-DE") + " % Wachstum pro Jahr (Annahme)";
 
   const staende = (cfg.standEintraege || []).slice().sort((a, b) => a.datum.localeCompare(b.datum));
   if (staende.length) {
