@@ -19,6 +19,7 @@ __FONTS_CSS__
   --radius:28px;
 }
 *{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{
   font-family:'Space Grotesk',system-ui,-apple-system,sans-serif;
@@ -61,9 +62,10 @@ main{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 60px}
 .hero h1{font-weight:700;letter-spacing:-.035em;line-height:.92;font-size:clamp(3.2rem,10.5vw,8rem)}
 .hero h1 .l1{display:block;text-align:left}
 .hero h1 .l2{display:block;text-align:right}
-.fotoWrap{position:relative;width:min(340px,62vw);margin:clamp(-30px,-4vw,-56px) auto;aspect-ratio:3/4;border-radius:47% 53% 44% 56%/58% 44% 56% 42%;overflow:hidden;background:linear-gradient(160deg,var(--orange),var(--pink) 55%,var(--violet));box-shadow:0 30px 80px rgba(90,20,160,.35)}
-.fotoWrap img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.06) brightness(1.04);mix-blend-mode:luminosity}
-.fotoWrap.leer{display:none}
+/* Foto-Moment am Seitenende – Duotone passend zum violetten Verlauf unten */
+.fotoBlock{display:flex;flex-direction:column;align-items:center;gap:20px}
+.fotoWrap{width:min(420px,80vw);aspect-ratio:3/4;border-radius:47% 53% 44% 56%/58% 44% 56% 42%;overflow:hidden;background:linear-gradient(165deg,#ff5d9e 0%,#b03dfc 55%,#4a1170 100%);box-shadow:0 30px 80px rgba(30,8,60,.45);transform:rotate(-2deg)}
+.fotoWrap img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;filter:grayscale(1) contrast(1.08) brightness(1.05);mix-blend-mode:luminosity}
 .hero .lead{margin:clamp(28px,6vw,56px) auto 0;max-width:46ch;font-size:clamp(1.05rem,2.4vw,1.3rem);line-height:1.55;text-transform:uppercase;letter-spacing:.02em;font-weight:500}
 /* Sektions-Ticker */
 .ticker{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:clamp(36px,7vw,72px) 0 0;border-top:1px solid rgba(255,255,255,.4);padding-top:14px}
@@ -153,7 +155,6 @@ footer .love{margin-top:18px;font-size:.95rem;font-weight:500;opacity:1}
 
   <section class="hero">
     <h1><span class="l1" id="h1a"></span><span class="l2" id="h1b"></span></h1>
-    <div class="fotoWrap leer" id="fotoWrap"><img id="foto" alt=""></div>
     <p class="lead" id="lead"></p>
     <nav class="ticker">
       <a href="#s1">01<span>Heute</span></a>
@@ -191,10 +192,6 @@ footer .love{margin-top:18px;font-size:.95rem;font-weight:500;opacity:1}
     <div class="card playCard">
       <div class="sliders">
         <div class="sl">
-          <label>Monatsrate <output id="oRate"></output></label>
-          <input type="range" id="slRate" min="5" max="100" step="5">
-        </div>
-        <div class="sl">
           <label>Wachstum pro Jahr (Annahme) <output id="oRend"></output></label>
           <input type="range" id="slRend" min="0" max="10" step="0.5">
         </div>
@@ -219,6 +216,11 @@ footer .love{margin-top:18px;font-size:.95rem;font-weight:500;opacity:1}
   <section class="block" id="s5">
     <div class="secHead"><span class="num">05</span><h2>Chronik</h2></div>
     <div class="chron" id="chron"></div>
+  </section>
+
+  <section class="block fotoBlock" id="s6" hidden>
+    <div class="fotoWrap"><img id="foto" alt=""></div>
+    <span class="chip" id="fotoCap"></span>
   </section>
 
   <footer>
@@ -403,7 +405,12 @@ function render({ daten: cfg, foto }) {
   $("lead").textContent = "Liebe " + name + " – zur Taufe bekommst du kein Spielzeug, das kaputtgeht, sondern etwas, das " +
     "18 Jahre und länger Zeit hat, groß zu werden. Monat für Monat. Ganz leise. Genau wie du.";
 
-  if (foto) { $("foto").src = foto; $("foto").alt = name; $("fotoWrap").classList.remove("leer"); }
+  if (foto) {
+    $("foto").src = foto;
+    $("foto").alt = name + " und ihr Taufpate";
+    $("s6").hidden = false;
+    $("fotoCap").textContent = cfg.fotoText || "Du und dein Taufpate.";
+  }
 
   /* 01 Heute */
   const alter = alterAn(geburt, heute);
@@ -433,18 +440,16 @@ function render({ daten: cfg, foto }) {
   malChart(cfg, basis);
 
   /* 03 Spielwiese */
-  const slRate = $("slRate"), slRend = $("slRend"), slAlter = $("slAlter");
-  slRate.value = Math.max(5, cfg.monatsrate);
+  const slRend = $("slRend"), slAlter = $("slAlter");
   slRend.value = cfg.renditeAnnahme * 100;
-  slAlter.value = 18;
+  slAlter.value = 25;
   const spielen = () => {
-    const rate = +slRate.value, rend = +slRend.value / 100, zielAlter = +slAlter.value;
-    $("oRate").textContent = fmtEUR(rate);
+    const rate = cfg.monatsrate, rend = +slRend.value / 100, zielAlter = +slAlter.value;
     $("oRend").textContent = (+slRend.value).toLocaleString("de-DE") + " %";
     $("oAlter").textContent = zielAlter + " Jahre";
     const sim = simulieren(cfg, { zukunftsRate: rate, rendite: rend });
     const ziel = wertAm(sim, addYears(geburt, zielAlter));
-    $("playSatz").innerHTML = "Mit <b>" + fmtEUR(rate) + " im Monat</b> und <b>" +
+    $("playSatz").innerHTML = "Mit deinen <b>" + fmtEUR(rate) + " im Monat</b> und <b>" +
       (+slRend.value).toLocaleString("de-DE") + " % Wachstum</b> pro Jahr hättest du mit <b>" + zielAlter + "</b> ungefähr";
     $("playWert").textContent = fmtEUR(ziel.v);
     $("playDavon").textContent = "davon " + fmtEUR(ziel.paid) + " eingezahlt – der Rest wäre Zeit, die für dich gearbeitet hat.";
@@ -464,7 +469,7 @@ function render({ daten: cfg, foto }) {
     }
     $("dreams").innerHTML = html;
   };
-  [slRate, slRend, slAlter].forEach(sl => sl.addEventListener("input", spielen));
+  [slRend, slAlter].forEach(sl => sl.addEventListener("input", spielen));
   spielen();
 
   /* 05 Chronik */
