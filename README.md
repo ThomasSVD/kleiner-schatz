@@ -1,44 +1,76 @@
 # Kleiner Schatz 🌱
 
-Eine einzige, statische HTML-Seite, die den Taufgeschenk-Sparplan zeigt.
-Gebaut, um 18+ Jahre ohne Wartung zu überleben: kein Framework, kein Build-System,
-keine Laufzeit-Abhängigkeiten, kein Server. Gehostet auf GitHub Pages.
+**Was ist das?** Ein Taufgeschenk: Der Taufpate bespart für sein Patenkind einen
+ETF-Sparplan, und diese Seite ist der persönliche, passwortgeschützte Begleiter
+dazu — sie zeigt live, wie der Schatz wächst, was man später damit machen könnte
+(mit Reglern zum Spielen), und führt eine Chronik aller Einzahlungen.
+Live: **https://thomassvd.github.io/kleiner-schatz/**
 
-## Wie die Seite funktioniert
+**Ziel der Architektur:** 18+ Jahre überleben, ohne Wartung, ohne laufende
+Kosten. Deshalb: eine einzige statische HTML-Datei, kein Framework, keine
+Laufzeit-Abhängigkeiten, gehostet auf GitHub Pages (kostenlos). Alle
+persönlichen Daten und das Foto sind mit AES-256-GCM verschlüsselt — das Repo
+kann deshalb gefahrlos öffentlich sein.
 
-- `template.html` – die komplette Seite (Design + Logik), ohne persönliche Daten.
-- `daten.json` – **alle Zahlen und Texte** (nicht im Git, nur lokal!).
-- `foto.jpg` – das Foto (nicht im Git, nur lokal).
-- `.passwort` – das Seiten-Passwort (nicht im Git, nur lokal).
-- `build.mjs` – verschlüsselt `daten.json` + Foto mit dem Passwort (AES-256-GCM)
-  und erzeugt daraus `docs/index.html`. Nur diese verschlüsselte Datei wird
-  veröffentlicht – ohne Passwort sind Daten und Foto nicht lesbar.
+---
 
-## Zahlen aktualisieren (der normale Weg)
+## Neustart nach langer Zeit (auch für KI-Assistenten)
 
-1. `daten.json` editieren – oder einfach Claude sagen:
-   *„Trag 50 € von Oma zum 1. Geburtstag ein"* oder *„Depotstand: 87,43 € am 12.03."*
-   - Sonderzahlung: Eintrag in `sonderzahlungen` → `{ "datum": "2026-10-23", "betrag": 50, "von": "Oma", "anlass": "1. Geburtstag" }`
-   - Echter Depotstand: Eintrag in `standEintraege` → `{ "datum": "2027-03-12", "wert": 87.43 }`
-2. Bauen: `node build.mjs`
-3. Veröffentlichen: `git add -A && git commit -m "Update" && git push`
+Du (oder eine KI, der du dieses Repo gibst) brauchst genau zwei Dinge:
+dieses Repo und das **Passwort** (siehe unten). Dann:
 
-Nach 1–2 Minuten ist die Seite aktuell.
+```bash
+git clone https://github.com/ThomasSVD/kleiner-schatz.git
+cd kleiner-schatz
+node wiederherstellen.mjs DAS_PASSWORT   # holt daten.json, foto.jpg, .salt, .passwort zurück
+```
 
-## Passwort ändern
+Danach ist der Arbeitsstand komplett — weiter mit dem normalen Ablauf unten.
+An eine KI kannst du z. B. schreiben: *„Lies das README. Führe
+`node wiederherstellen.mjs <passwort>` aus und trage dann in daten.json eine
+Sonderzahlung von 50 € von Oma zum Geburtstag ein, baue und pushe."*
 
-Neues Passwort in `.passwort` schreiben, dann bauen + pushen.
-Achtung: Geräte mit „merken" müssen sich danach einmal neu anmelden.
+## Zahlen aktualisieren (der normale Ablauf)
 
-## Wiederherstellung (falls dieser Rechner mal weg ist)
+1. `daten.json` editieren:
+   - Sonderzahlung: in `sonderzahlungen` → `{ "datum": "2027-10-23", "betrag": 50, "von": "Oma", "anlass": "2. Geburtstag" }`
+   - Echter Depotstand: in `standEintraege` → `{ "datum": "2027-03-12", "wert": 187.43 }`
+   - Auch Monatsrate, Rendite-/Inflationsannahme, Meilensteine, Texte und die
+     ETF-Erklärung stehen dort.
+2. `node build.mjs` — verschlüsselt alles und erzeugt `docs/index.html`
+3. `git add -A && git commit -m "Update" && git push` — nach 1–2 Minuten live
 
-Alles, was zählt, lässt sich aus der veröffentlichten Seite zurückholen:
-`docs/index.html` enthält Daten + Foto verschlüsselt – mit dem Passwort kann
-man sie wieder entschlüsseln (das Payload-Format: Base64 aus 16 Byte Salt +
-12 Byte IV + AES-256-GCM-Ciphertext; Schlüssel: PBKDF2-SHA-256, 310 000
-Runden). Das Passwort also nicht nur auf diesem Rechner aufbewahren.
+## Passwort
 
-## Schrift
+Das Passwort steht **absichtlich nirgends in diesem Repo** — sonst wäre die
+Verschlüsselung sinnlos. Es liegt:
+- handschriftlich in der Taufkarte (bei der Familie),
+- im Passwortmanager des Taufpaten (Eintrag: „Kleiner Schatz / kleiner-schatz"),
+- lokal in der Datei `.passwort` (nicht im Git).
 
-Space Grotesk (SIL Open Font License), als woff2 in `fonts/` und beim Build
-in die Seite eingebettet.
+**Passwort ändern:** neuen Wert in `.passwort` schreiben → `node build.mjs` →
+pushen. Geräte mit „merken" müssen sich danach einmal neu anmelden.
+
+## Wie es technisch funktioniert
+
+| Datei | Zweck | Im Git? |
+|---|---|---|
+| `template.html` | komplette Seite (Design + Logik), ohne persönliche Daten | ja |
+| `daten.json` | alle Zahlen, Termine, Texte | **nein** (nur lokal) |
+| `foto.jpg` | das Foto | **nein** (nur lokal) |
+| `.passwort`, `.salt` | Passwort · Krypto-Salt | nein · ja |
+| `build.mjs` | verschlüsselt daten+foto → `docs/index.html` | ja |
+| `wiederherstellen.mjs` | Umkehrung: aus `docs/index.html` + Passwort die lokalen Dateien zurückholen | ja |
+| `docs/index.html` | die veröffentlichte Seite (GitHub Pages served aus `/docs`) | ja |
+| `fonts/` | Space Grotesk, SIL Open Font License, wird beim Build eingebettet | ja |
+| `qr-taufkarte.png/svg` | QR-Code zur Seite in den Kartenfarben | nein (nur lokal) |
+
+Krypto: PBKDF2-SHA-256 (310 000 Runden) → AES-256-GCM. Payload in
+`docs/index.html`: Base64 aus 16 Byte Salt + 12 Byte IV + Ciphertext. Der Salt
+ist konstant (steht in `.salt`), damit „auf diesem Gerät merken" Builds
+überlebt; der IV ist pro Build frisch.
+
+Die Seite selbst rechnet bei jedem Aufruf live mit dem aktuellen Datum (Alter,
+eingezahlte Summe, Projektion). Nur echte Depotstände werden von Hand
+nachgetragen. Rendite (6 %) und Inflation (2 %) sind bewusst als Annahmen
+beschriftet — die Seite gibt keine Anlageberatung.
