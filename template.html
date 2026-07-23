@@ -225,6 +225,7 @@ footer .love{margin-top:18px;font-size:.95rem;font-weight:500;opacity:1}
 
   <footer>
     <p class="etf" id="ftEtf"></p>
+    <p id="ftEtfInfo"></p>
     <p id="ftDisclaimer"></p>
     <p class="love" id="ftLove"></p>
   </footer>
@@ -291,14 +292,18 @@ function alterAn(von, bis) {
 /* Monatsreihe: Vergangenheit = echte Rate + echte Sonderzahlungen, Zukunft = Spielwerte */
 function simulieren(cfg, { zukunftsRate, rendite }) {
   const geburt = parseISO(cfg.geburtstag);
-  const start = (() => { const s = parseISO(cfg.sparplanStart); return new Date(s.getFullYear(), s.getMonth(), 1); })();
+  const ersterTag = d => new Date(d.getFullYear(), d.getMonth(), 1);
+  const sparStart = ersterTag(parseISO(cfg.sparplanStart));
+  // Reihe beginnt beim frühesten Ereignis – Sonderzahlungen können vor dem Sparplan liegen
+  const start = [sparStart, ...(cfg.sonderzahlungen || []).map(s => ersterTag(parseISO(s.datum)))]
+    .reduce((a, b) => (b < a ? b : a));
   const ende = addYears(geburt, 25);
   const heute = new Date();
   const i = Math.pow(1 + rendite, 1 / 12) - 1;
   let v = 0, paid = 0;
   const pts = [];
   for (let d = new Date(start); d <= ende; d = addMonths(d, 1)) {
-    let c = d <= heute ? cfg.monatsrate : zukunftsRate;
+    let c = d < sparStart ? 0 : (d <= heute ? cfg.monatsrate : zukunftsRate);
     for (const s of cfg.sonderzahlungen || []) if (sameMonth(parseISO(s.datum), d)) c += s.betrag;
     paid += c;
     v = (v + c) * (1 + i);
@@ -487,6 +492,7 @@ function render({ daten: cfg, foto }) {
 
   /* Footer */
   $("ftEtf").textContent = "Dein Sparplan läuft auf: " + cfg.etf.name + " (ISIN " + cfg.etf.isin + ")";
+  $("ftEtfInfo").textContent = cfg.etf.erklaerung || "";
   $("ftDisclaimer").textContent = "Alle Kurven und Zahlen mit Wachstums-Annahme sind Rechenspiele, keine Vorhersage und keine Anlageberatung. " +
     "Was wirklich zählt, steht im Depot – und wird hier von Hand nachgetragen. Stand der Seite: __BUILDDATE__.";
   $("ftLove").textContent = "Mit ❤️ gebaut von deinem Taufpaten Thomas.";
